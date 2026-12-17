@@ -1,3 +1,5 @@
+https://pitcairns.github.io/Harf-Turu/
+
 # Harf-Turu
 
 Sunuculu ve seyircili 3D Türkçe kelime oyunu. Bu sürüm tek cihazda çalışır. Klasik, Düello, Aile, Takım savaşı, Türkiye Turu ve diğer yerel modlar dahildir. Cihazlar arası maçlar, mesajlaşma, yönetici paneli ve yapay zekâ modeli yoktur. Sunucu hazır yanıtlarla konuşur. Skorlar ve ilerleme tarayıcıda saklanır.
