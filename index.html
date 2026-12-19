@@ -108,6 +108,20 @@ body:has(.wizard) #still{background-image:url('data:image/webp;base64,UklGRkjcAw
 #still #wheel b:not(.active,.ok,.pass,.bad){background:linear-gradient(#326db5,#0b2150);border-color:#86d3e2}
 body:has(.wizard) #still #wheel{background:radial-gradient(circle,#4a2267,#190d32 62%,#120c2c 69%,transparent 70%)}
 body:has(.wizard) #still #wheel b:not(.active,.ok,.pass,.bad){background:linear-gradient(#734090,#361544);border-color:#f8cc77}
+#correction{clear:both;display:flex;align-items:center;gap:12px;padding:10px 13px;margin:12px 0;background:linear-gradient(110deg,#3b203c,#211d3c);border:1px solid #fe99ac66;border-radius:14px;color:#ffe7eb;line-height:1.28}
+#correction .missed{font-size:15px;flex-shrink:0;font-weight:750;color:#ffabb9}
+#correction .solution{border-left:1px solid #ffffff38;padding-left:12px;min-width:0}
+#correction small{display:block;color:#ffdae4;font-size:12px;font-weight:600}
+#correction strong,.missedRow strong{color:#7dffe3;overflow-wrap:anywhere}
+#correction strong{display:block;font-size:clamp(17px,1.45vw,22px);margin-top:2px}
+#reviewBar{display:flex;gap:7px;margin-top:14px}
+#reviewBar button{padding:9px 10px;font-size:14px;flex:1}
+#reviewBar button[aria-pressed=true]{color:var(--a);border-color:var(--a);background:#69f1d212}
+#reviewList .missedRow{background:#ff93a90c;border-left:3px solid #ff93a9;padding:9px 10px;margin-bottom:6px;border-radius:5px 10px 10px 5px}
+#reviewList .missedRow summary{line-height:1.4;overflow-wrap:anywhere;color:#ffc1cd}
+#reviewList .missedRow p{margin:8px 0 0;font-size:15px;color:#fff}
+#reviewList.wrongOnly details:not(.missedRow){display:none}
+@media(max-width:480px){#correction{gap:9px;margin:8px 0;padding:8px 10px}#correction .missed{font-size:14px}#correction .solution{padding-left:9px}}
 </style>
 <header><strong>✦ Harf<em>Turu</em></strong><button id="balance" onclick="rewards()" title="Ödüller">◈</button><button id="fx3" hidden title="3D hareketi aç veya kapat" aria-pressed="true">3D</button><button id=sound onclick="audioToggle()" aria-label="Ses"></button><button onclick="help()">?</button><button onclick="board(0)">🏆 <span class=txt>Sıralama</span></button><button id=profileBtn onclick="profile()"></button></header>
 <main><div id="viewport"><canvas id="show" aria-label="Sunuculu ve seyircili üç boyutlu yarışma stüdyosu"></canvas><button id="cameraBtn">⛶  Stüdyo</button><small id="camTip">Sürükle · Çift dokunarak yakınlaş</small><div id="still"><div id=stage><div class=rig><i style="--angle:60deg"></i><i style="--angle:75deg"></i><i style="--angle:90deg"></i><i style="--angle:105deg"></i><i style="--angle:120deg"></i><i style="--angle:135deg"></i><i style="--angle:150deg"></i><i style="--angle:165deg"></i><i style="--angle:180deg"></i><i style="--angle:195deg"></i><i style="--angle:210deg"></i><i style="--angle:225deg"></i><i style="--angle:240deg"></i><i style="--angle:255deg"></i><i style="--angle:270deg"></i><i style="--angle:285deg"></i><i style="--angle:300deg"></i></div><div id=wheel></div></div></div></div><section id=card></section></main>
@@ -483,6 +497,7 @@ const localGame=(()=>{
   let {mode,i,ps,ls,state,width}=m,p=ps[m.turn],[w,q]=m.qs[i]
   let s=!v?'pass':norm(v)===norm(w)?'ok':'bad'
   m.rev++;m.botAt=now+2.9+Math.random()
+  m.correction=null
   if(s==='bad'&&p.shield){p.shield=false;m.msg='Kalkan korudu! Tekrar dene.';return}
   state[i]=s;m.actor=m.turn;delete p.vote;delete p.phone
   if(s==='ok'){
@@ -493,7 +508,8 @@ const localGame=(()=>{
    if(mode==='Patron savaşı'&&m.actor===1){m.end-=3;m.msg+=' · −3 sn'}
   }else{
    p.streak=0;if(s==='bad')p.bad++
-   m.msg=s==='pass'?'↻ Pas':'✕ '+w
+   if(s==='bad')m.correction={letter:ls[i],word:w,loss:mode==='Büyük risk'?stake:0}
+   m.msg=s==='pass'?'↻ Pas':'✕ '+ls[i]+' · Doğru cevap — '+w
   }
   if(s!=='ok'||['Takım savaşı','Aile'].includes(mode))m.turn=(m.turn+1)%ps.length
   if(mode==='Büyük risk'&&stake){let delta=s==='ok'?stake:-stake;p.pts+=delta;m.msg+=' · '+(delta>0?'+':'')+delta}
@@ -526,7 +542,7 @@ const localGame=(()=>{
  function view(now){
   const {mode,cat,level,route,ps,stage,personality,turn,actor,wave,code,rev,msg,done,lastShot,events,outcome,career,width}=m
   let blind=mode==='Kör tur'&&!done,circle=Math.floor(m.i/width),i=m.i%width,[w,q]=m.qs[m.i]
-  let r={mode,cat,level,route,ps,stage,personality,turn,actor,wave,code,rev,msg,done,lastShot,outcome,career,circle,i,q,voice:voices[q],size:w.replace(/\s/g,'').length,ls:blind?'?'.repeat(width):m.ls.slice(0,width),star:blind||circle?-1:m.star,state:m.state.slice(circle*width,(circle+1)*width),hint:m.hints[m.i]||'',mine:!m.bot||!turn,me:0,ice:Math.max(0,m.freeze-now),left:Math.max(0,m.end-Math.max(now,m.freeze)),rules:{gold:3,lives:3}}
+  let r={correction:m.correction,mode,cat,level,route,ps,stage,personality,turn,actor,wave,code,rev,msg,done,lastShot,outcome,career,circle,i,q,voice:voices[q],size:w.replace(/\s/g,'').length,ls:blind?'?'.repeat(width):m.ls.slice(0,width),star:blind||circle?-1:m.star,state:m.state.slice(circle*width,(circle+1)*width),hint:m.hints[m.i]||'',mine:!m.bot||!turn,me:0,ice:Math.max(0,m.freeze-now),left:Math.max(0,m.end-Math.max(now,m.freeze)),rules:{gold:3,lives:3}}
   if(mode==='Çift çember')r.second=m.state.slice((1-circle)*width,(2-circle)*width)
   if(mode==='Takım savaşı')r.teams=[0,1].map(k=>ps.reduce((s,p,j)=>s+(j%2===k?p.pts:0),0))
   if(done)Object.assign(r,{events,allState:m.state,results:m.qs,stats:db.stats})
@@ -601,21 +617,37 @@ async function act(op,extra={}){
  }catch(e){tip(e.message);if(e.message.includes('bulunamadı')&&g)menu()}
  finally{if(op==='poll')polling=false;else busy=false}
 }
+function correctionBox(){
+ if(!g.correction)return ''
+ const {letter,word,loss}=g.correction
+ return `<div id=correction role=status aria-live=polite aria-atomic=true>
+ <span class=missed>✕ ${esc(letter)} · Yanlış${loss?`<small>−${loss} puan</small>`:''}</span>
+ <div class=solution><small>Doğru cevap</small><strong>${esc(word)}</strong></div></div>`
+}
+function revealCorrection(){
+ const notice=$('correction')
+ if(!notice)return
+ const box=notice.getBoundingClientRect(),top=window.visualViewport?.offsetTop||0
+ const bottom=top+(window.visualViewport?.height||innerHeight)
+ if(box.top<top+8||box.bottom>bottom-8)window.scrollBy(0,box.top-top-12)
+}
 function render(text){
  document.body.className='play'
  let p=g.ps[g.turn],l=g.ls[g.i],online=g.mode==='Online'
  ring(g.ls,`<small id=remaining>KALAN SÜRE</small><div id=clock></div><p><em>✓ ${g.state.filter(x=>x==='ok').length}</em>　✕ ${g.state.filter(x=>x==='bad').length}　↻ ${g.state.filter(x=>x==='pass').length}</p><p>${g.mode==='Hayatta kal'?'❤️'.repeat(Math.max(0,g.rules.lives-p.bad)):p.streak+' seri · '+p.pts+' puan'}</p>`)
  card.innerHTML=`<button style="float:right;padding:6px 10px" onclick="leave()">Çık</button><button style="float:right;padding:6px 10px" onclick="options6()">⚙</button><span class="tag ${g.cat==='Harry Potter'?'wizard':''}">${g.cat} · ${g.mode} &nbsp; <span id="tvTime"></span></span><p>${g.ps.map((u,k)=>`<span style="color:${k===g.turn?'var(--a)':'inherit'}">${k===g.turn?'▶ ':''}${(g.ps.length>1?(k+1)+'. ':'')+esc(u.name)} · ${u.pts}${u.shield?' 🛡':''}</span>`).join('　')}</p>
+ ${correctionBox()}
  <div class=row><strong style="color:var(--gold)">${l==='?'?'Harf gizli':l==='Ğ'?'İçinde Ğ var':l+' ile başlıyor'} · ${g.size} harf</strong><button class=mini onclick="speak()" aria-label="Sesli oku">🔈</button></div>
  ${extraHud()}<h2 id=question>${g.cat==='Mini'?'<span>'+esc(g.q.split(' ')[0])+'</span>'+esc(g.q.slice(g.q.indexOf(' '))):esc(g.q)}</h2>
  <em>${esc(g.hint)}</em>${g.mode==='Kariyer'?`<div class=duel>${g.mine?'Sıra sende':esc(g.ps[1].name)+' düşünüyor…'} · Etap ${g.stage+1}/${pathData?.steps.length||5}</div>`:''}${online?`<p>${g.mine?'Sıra sende':'Rakibin sırası'} · <span id=move></span> sn</p>`:''}
  <form><div class=row><input aria-label="Yanıt" id=ans ${pref.keys?'inputmode="none"':''} maxlength=70 autocomplete=off placeholder="Yanıtını yaz…" ${g.mine?'':'disabled'}><button type=button class=mini aria-label="Mikrofon" onclick="mic()" ${g.mine?'':'disabled'}>🎙️</button></div>
  <div class=row><button type=button onclick="act('answer',{v:''})" ${g.mine?'':'disabled'}>Pas ↻</button><button class="primary grow" ${g.mine?'':'disabled'}>Yanıtla →</button></div></form>${touchKeys()}
  <div class=tools>${['💡 İpucu','⏳ +15 sn','🔄 Değiştir','🛡️ Kalkan','❄️ Dondur','👥 Seyirci','📞 Telefon','🎁 Kutu'].map((x,i)=>`<button onclick="act('joker',{j:${i}})" ${g.lastShot||!g.mine||p.used.includes(i)||g.mode==='Kör tur'&&i===0||g.mode==='Sonsuz'&&[1,3,4,7].includes(i)?'disabled':''}>${x.split(' ')[0]}<small>${x.slice(x.indexOf(' ')+1)}</small></button>`).join('')}</div>
- ${assists(p)}<div class=feedback aria-live=polite>${esc(g.msg)}</div>`
+ ${assists(p)}${g.correction&&g.msg.startsWith('✕')?'':`<div class=feedback aria-live=polite>${esc(g.msg)}</div>`}`
  $('ans').value=text||'';card.querySelector('form').onsubmit=e=>{e.preventDefault();if(g.mine)act('answer',{v:$('ans').value})}
  if(g.mine&&innerWidth>800)$('ans').focus({preventScroll:true})
  votes6(g);narration();tick();listenAuto()
+ if(g.correction)revealCorrection()
 }
 function tick(){
  if(!g||g.done||g.wait||!$('clock'))return
@@ -627,11 +659,31 @@ function tick(){
  if(s===10&&lastWarning!==g.code&&pref.sound&&(g.mode==='Kariyer'?pref.careerRead!==false:pref.read)){lastWarning=g.code;say(['time'])}
  lastTick=s;if(!s)act('poll')
 }
+function reviewAnswers(){
+ const states=g.allState||g.state,misses=states.filter(x=>x==='bad').length
+ const tabs=misses?`<div id=reviewBar role=group aria-label="Yanıtları filtrele">
+ <button aria-pressed=true onclick="filterAnswers(false)">Tümü (${states.length})</button>
+ <button aria-pressed=false onclick="filterAnswers(true)">Yanlışlar (${misses})</button></div>`:''
+ const rows=g.results.map(([word,q],i)=>{
+  const state=states[i],letter=esc(g.ls[i%g.ls.length])
+  const label=state==='bad'?`✕ ${letter} · Doğru cevap <strong>${esc(word)}</strong>`:`${state==='ok'?'✅':state==='pass'?'↻':'–'} ${letter} · ${esc(word)}`
+  return `<details class="${state==='bad'?'missedRow':''}"><summary>${label}</summary><p>${esc(q)}</p></details>`
+ }).join('')
+ return tabs+`<article id=reviewList>${rows}</article>`
+}
+function filterAnswers(wrongOnly){
+ const list=$('reviewList')
+ list.classList.toggle('wrongOnly',wrongOnly)
+ $('reviewBar').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(wrongOnly))))
+ list.querySelectorAll('.missedRow').forEach(el=>el.open=wrongOnly)
+ list.scrollTop=0
+}
 function finish(){
  document.body.className='';stats=g.stats;save();dlg.close()
  let p=g.ps[g.me],win=win6()
  ring(g.ls,`<div class=win><small>TOPLAM PUAN</small><div id=clock>${p.pts}</div><em>+${p.ok*10} XP</em></div>`)
- card.innerHTML=`<span class=tag>SONUÇLAR</span><h2>${win}</h2>${g.mode==='Kariyer'?`<p class=duel>${g.outcome==='win'?(g.stage===g.career.steps.length-1?'🏆 '+(g.route==='week'?'Haftanın şampiyonu!':'Dünya şampiyonusun!')+' Kupa sayın '+g.career.cups:'Sıradaki etap · '+g.career.steps[g.career.stage][0]):'Bu etabı yeniden deneyebilirsin.'}</p>`:''}<p>${g.ps.map(x=>esc(x.name)+' · '+x.pts+' puan · '+x.ok+' doğru · '+x.bad+' yanlış').join('<br>')}</p><small>◈ +${p.earned||0} altın · Kişisel rekor ${stats[2]} · En iyi seri ${stats[3]}</small><article>${g.results.map(([w,q],i)=>`<details><summary>${({ok:'✅',bad:'❌',pass:'↻'})[(g.allState||g.state)[i]]||'–'} ${g.ls[i%g.ls.length]} · ${esc(w)}</summary><p>${esc(q)}</p></details>`).join('')}</article><div class=quick><button onclick="lobby()">Merkez</button><button onclick="replay(g.events)">Tekrar</button><button onclick="credits6()">Jenerik</button></div><div class=row><button onclick="menu()">Menü</button>${g.mode==='Kariyer'?'<button class=primary onclick="prepareCareer()">Kariyere dön →</button>':'<button class=primary onclick="begin()">Yeni tur →</button>'}</div>`
+ card.innerHTML=`<span class=tag>SONUÇLAR</span><h2>${win}</h2>${g.mode==='Kariyer'?`<p class=duel>${g.outcome==='win'?(g.stage===g.career.steps.length-1?'🏆 '+(g.route==='week'?'Haftanın şampiyonu!':'Dünya şampiyonusun!')+' Kupa sayın '+g.career.cups:'Sıradaki etap · '+g.career.steps[g.career.stage][0]):'Bu etabı yeniden deneyebilirsin.'}</p>`:''}<p>${g.ps.map(x=>esc(x.name)+' · '+x.pts+' puan · '+x.ok+' doğru · '+x.bad+' yanlış').join('<br>')}</p><small>◈ +${p.earned||0} altın · Kişisel rekor ${stats[2]} · En iyi seri ${stats[3]}</small>${correctionBox()}${reviewAnswers()}<div class=quick><button onclick="lobby()">Merkez</button><button onclick="replay(g.events)">Tekrar</button><button onclick="credits6()">Jenerik</button></div><div class=row><button onclick="menu()">Menü</button>${g.mode==='Kariyer'?'<button class=primary onclick="prepareCareer()">Kariyere dön →</button>':'<button class=primary onclick="begin()">Yeni tur →</button>'}</div>`
+ revealCorrection()
  if(g.ps.some(x=>x.ok)){[392,494,587,784].forEach((n,i)=>tone(n,.4,i*.13));for(let i=0;i<70;i++){let el=document.createElement('i');el.style.cssText='pointer-events:none;position:fixed;top:-20px;width:8px;height:14px;left:'+Math.random()*99+'%;background:hsl('+Math.random()*360+' 90% 68%)';document.body.append(el);el.animate([{transform:'none'},{transform:'translateY(110vh) rotate(680deg)'}],{duration:1400+Math.random()*1600,delay:Math.random()*500}).onfinish=()=>el.remove()}}
 }
 const rooms6=['Antrenman','Yarışma salonu','Kupa müzesi','Giyinme odası','Merkez','Mağaza','Kafe','Evim','Sunucu odası']
